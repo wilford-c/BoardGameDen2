@@ -14,7 +14,7 @@ namespace BoardGameDen2.Controllers
     public class ProductsController : Controller
     {
         private readonly BoardGameService _boardGameService;
-          
+
         public ProductsController(BoardGameService boardGameService)
         {
             _boardGameService = boardGameService;
@@ -23,10 +23,10 @@ namespace BoardGameDen2.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(string searchString)
         {
-            
+
             var boardGames = await _boardGameService.GetBoardGamesAsync();
 
-            
+
             if (!string.IsNullOrEmpty(searchString))
             {
                 boardGames = boardGames
@@ -34,9 +34,25 @@ namespace BoardGameDen2.Controllers
                     .ToList();
             }
 
-            
+
             ViewData["SearchString"] = searchString;
             return View(boardGames);
+        }
+
+        [AllowAnonymous]
+        [HttpGet("api")]
+        [Produces("application/json")]
+        public async Task<IActionResult> GetGamesApi(string? searchString)
+        {
+            try
+            {
+                var boardGames = await _boardGameService.GetBoardGamesAsync(searchString);
+                return Ok(boardGames);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Something went wrong: {ex.Message}");
+            }
         }
     }
 }

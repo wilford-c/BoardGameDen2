@@ -3,63 +3,151 @@
     ViewData["Title"] = "Board Game Price List";
 }
 
-<h2>Board Game Price List</h2>
+<div class="container-fluid py-4">
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="fas fa-chess-board me-2"></i>Board Game Price List</h4>
+                <div>
+                    <a asp-action="Index" class="btn btn-outline-light">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </a>
+                </div>
+            </div>
+        </div>
 
-<!-- Search Form -->
-<form asp-action="Index" method="get" class="form-inline mb-3">
-    <div class="form-group">
-        <label for="searchString" class="me-2">Search by Title:</label>
-        <input type="text" name="searchString" value="@ViewData["SearchString"]" class="form-control me-2" />
-        <button type="submit" class="btn btn-primary">Search</button>
-        <a asp-action="Index" class="btn btn-secondary ms-2">Clear</a>
-    </div>
-</form>
+        <div class="card-body">
+            
+            <div class="row mb-4">
+                <div class="col-md-8 mx-auto">
+                    <form asp-action="Index" method="get" class="needs-validation" novalidate>
+                        <div class="input-group">
+                            <input type="text" name="searchString" value="@ViewData["SearchString"]"
+                                   class="form-control form-control-lg"
+                                   placeholder="Search by game title..."
+                                   required>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-search me-1"></i> Search
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-times me-1"></i> Clear
+                            </a>
+                        </div>
+                        <div class="form-text text-muted mt-1">
+                            Try searching for popular games like "Catan", "Ticket to Ride", or "Pandemic"
+                        </div>
+                    </form>
+                </div>
+            </div>
 
-<!-- DataTable -->
-<table id="boardGameTable" class="table table-striped">
-    <thead>
-        <tr>
-            <th>Thumbnail</th>
-            <th>Title</th>
-            <th>Sale Price</th>
-            <th>Our Sale Price</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (Model != null && Model.Any())
-        {
-            @foreach (var game in Model)
+           
+            @if (ViewData["SearchString"] != null && (Model == null || !Model.Any()))
             {
-                <tr>
-                    <td><img src="@game.Thumbnail" alt="@game.Title" style="width: 50px; height: auto;" /></td>
-                    <td>@game.Title</td>
-                    <td>@game.SalePrice.ToString("C")</td>
-                    <td>@game.OurSalePrice.ToString("C")</td>
-                </tr>
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>No games found!</strong> We couldn't find any games matching "@ViewData["SearchString"]".
+                    Please try a different search term.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
             }
-        }
-        else
-        {
-            <tr>
-                <td></td>
-                <td colspan="2" style="text-align: center;">No board games found.</td>
-                <td></td>
-            </tr>
-        }
-    </tbody>
-</table>
+
+           
+            <div class="table-responsive">
+                <table id="boardGameTable" class="table table-hover table-striped align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 80px;">Thumbnail</th>
+                            <th>Title</th>
+                            <th style="width: 150px;">Sale Price</th>
+                            <th style="width: 150px;">Our Sale Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var game in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <img src="@game.Thumbnail" alt="@game.Title"
+                                             class="img-thumbnail"
+                                             style="width: 60px; height: 60px; object-fit: cover;">
+                                    </td>
+                                    <td>
+                                        <strong>@game.Title</strong>
+                                    </td>
+                                    <td>
+                                        @game.SalePrice.ToString("C")
+                                    </td>
+                                    <td class="fw-bold text-success">
+                                        @game.OurSalePrice.ToString("C")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else if (ViewData["SearchString"] == null)
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="fas fa-gamepad fa-3x mb-3"></i>
+                                        <h4>No board games available</h4>
+                                        <p>Try searching for games using the search bar above</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-footer bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-muted small">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Showing @(Model?.Count() ?? 0) results
+                </div>
+                
+            </div>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" />
     <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
         $(document).ready(function () {
             $('#boardGameTable').DataTable({
                 "pageLength": 5,
                 "paging": true,
-                "searching": false
+                "searching": false,
+                "info": false,
+                "dom": '<"top"f>rt<"bottom"lip><"clear">',
+                "language": {
+                    "emptyTable": "No board games available",
+                    "zeroRecords": "No matching games found",
+                    "paginate": {
+                        "previous": "<i class='fas fa-chevron-left'></i>",
+                        "next": "<i class='fas fa-chevron-right'></i>"
+                    }
+                }
+            });
+
+            
+            var forms = document.querySelectorAll('.needs-validation');
+            Array.prototype.slice.call(forms).forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    form.classList.add('was-validated');
+                }, false);
             });
         });
     </script>

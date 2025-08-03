@@ -3,9 +3,9 @@ using Microsoft.Extensions.Caching.Memory;
 using System.Text.Json;
 using System;
 using System.Collections.Generic;
+using System.Linq; 
 using System.Net.Http;
 using System.Threading.Tasks;
-
 
 namespace BoardGameDen2.Services
 {
@@ -25,16 +25,14 @@ namespace BoardGameDen2.Services
             _logger = logger;
         }
 
-        public async Task<List<BoardGame>> GetBoardGamesAsync()
+        public async Task<List<BoardGame>> GetBoardGamesAsync(string? searchString = null)
         {
-            
             if (_cache.TryGetValue(CacheKey, out List<BoardGame> cachedGames))
             {
                 _logger.LogInformation("Returning board games from cache.");
-                return cachedGames;
+                return FilterGames(cachedGames, searchString);
             }
 
-            
             try
             {
                 _logger.LogInformation("Fetching board games from API: {ApiUrl}", ApiUrl);
@@ -63,21 +61,21 @@ namespace BoardGameDen2.Services
                 _cache.Set(CacheKey, gameResponse.Sheet1, cacheOptions);
 
                 _logger.LogInformation("Successfully fetched and cached {Count} board games from API.", gameResponse.Sheet1.Count);
-                return gameResponse.Sheet1;
+                return FilterGames(gameResponse.Sheet1, searchString);
             }
             catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
             {
                 _logger.LogWarning("API returned 403 Forbidden. Falling back to local JSON file: {LocalJsonPath}", LocalJsonPath);
-                return await LoadFromLocalJsonAsync();
+                return await LoadFromLocalJsonAsync(searchString);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to fetch board games from API: {ApiUrl}", ApiUrl);
-                return await LoadFromLocalJsonAsync();
+                return await LoadFromLocalJsonAsync(searchString);
             }
         }
 
-        private async Task<List<BoardGame>> LoadFromLocalJsonAsync()
+        private async Task<List<BoardGame>> LoadFromLocalJsonAsync(string? searchString = null)
         {
             try
             {
@@ -99,18 +97,30 @@ namespace BoardGameDen2.Services
                     game.OurSalePrice = game.SalePrice * 1.10m;
                 }
 
+                
                 var cacheOptions = new MemoryCacheEntryOptions()
                     .SetSlidingExpiration(TimeSpan.FromMinutes(10));
                 _cache.Set(CacheKey, gameResponse.Sheet1, cacheOptions);
 
                 _logger.LogInformation("Successfully loaded and cached {Count} board games from local file.", gameResponse.Sheet1.Count);
-                return gameResponse.Sheet1;
+                return FilterGames(gameResponse.Sheet1, searchString);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to load board games from local file: {LocalJsonPath}", LocalJsonPath);
                 return new List<BoardGame>();
             }
+        }
+
+        private List<BoardGame> FilterGames(List<BoardGame> games, string? searchString)
+        {
+            if (!string.IsNullOrEmpty(searchString))
+            {
+                return games
+                    .Where(g => g.Title.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+            return games;
         }
     }
 }
