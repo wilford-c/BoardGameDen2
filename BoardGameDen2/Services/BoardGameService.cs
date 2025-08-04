@@ -15,12 +15,13 @@ namespace BoardGameDen2.Services
         private readonly IMemoryCache _cache;
         private readonly ILogger<BoardGameService> _logger;
         private const string CacheKey = "BoardGamesCache";
-        private const string ApiUrl = "http://myboardgamelibrary.com/boardgames.json";
+        private const string ApiUrl = "https://myboardgamelibrary.com/boardgames.json";
         private const string LocalJsonPath = "wwwroot/boardgames.json";
 
         public BoardGameService(HttpClient httpClient, IMemoryCache cache, ILogger<BoardGameService> logger)
         {
             _httpClient = httpClient;
+            _httpClient.Timeout = TimeSpan.FromSeconds(15);
             _cache = cache;
             _logger = logger;
         }
